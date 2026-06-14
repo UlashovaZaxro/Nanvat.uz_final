@@ -1,0 +1,67 @@
+// Prisma schema for Server 1 — PostgreSQL #1 (navbat_main)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  client
+  business
+}
+
+enum BookingStatus {
+  waiting
+  serving
+  done
+  cancelled
+}
+
+model User {
+  id           String    @id @default(uuid())
+  phone        String    @unique
+  name         String
+  role         Role      @default(client)
+  passwordHash String
+  createdAt    DateTime  @default(now())
+
+  businesses Business[]
+  bookings   Booking[]
+}
+
+model Business {
+  id       String    @id @default(uuid())
+  name     String
+  category String
+  address  String
+  ownerId  String
+  owner    User      @relation(fields: [ownerId], references: [id])
+
+  services Service[]
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  name        String
+  durationMin Int
+  price       Int
+
+  bookings Booking[]
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  serviceId   String
+  service     Service       @relation(fields: [serviceId], references: [id])
+  queueNumber Int
+  status      BookingStatus @default(waiting)
+  scheduledAt DateTime?
+  createdAt   DateTime      @default(now())
+}
